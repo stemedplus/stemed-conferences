@@ -4,7 +4,8 @@
     python -m stemed_conferences --validate      # only check conferences/*.yml
 
 Output (all static, served by GitHub Pages):
-    index.html              searchable list of upcoming meetings
+    index.html              searchable list of upcoming meetings (also written in plain HTML for search engines)
+    meetings/*.html         a page per upcoming meeting, with schema.org Event data
     conferences.json        everything listed; also tells the next run when each meeting was first seen
     feeds/new.xml           RSS of newly listed meetings
     feeds/meetings.ics      calendar of meeting dates
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.request import Request, urlopen
 
-from . import feeds, listings
+from . import feeds, listings, pages
 from . import stemedplus_disciplines
 from .disciplines import DISCIPLINES, FIELD_DISCIPLINES
 
@@ -86,7 +87,9 @@ def run(out: Path, previous: Optional[str], today: dt.date, now: Optional[dt.dat
     out.mkdir(parents=True, exist_ok=True)
     (out / "conferences.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
                                           encoding="utf-8")
-    shutil.copyfile(ROOT / "site" / "index.html", out / "index.html")
+    index_html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    index_html = pages.write(out, meetings, series, site["site_url"], index_html)
+    (out / "index.html").write_text(index_html, encoding="utf-8")
     for name in ("stemedplus-commons-logo.png", "stemedplus-commons-logo-white.png", "stemedplus-theme.css", "manrope.woff"):
         shutil.copyfile(ROOT / "site" / name, out / name)
     feeds.write_rss(out / "feeds" / "new.xml", meetings, site, now)
