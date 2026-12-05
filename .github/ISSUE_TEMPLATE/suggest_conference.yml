@@ -10,6 +10,7 @@ body:
         a US federal agency, that are about STEM+ education or have education sessions, divisions, or tracks.
         Meetings run by for-profit conference companies are not listed, and if we are not sure a meeting meets
         this rule, we leave it out. A maintainer checks the sponsor's pages before listing it.
+        Once a maintainer adds it, it shows on the board within 24 hours (the board updates once a day).
   - type: input
     id: name
     attributes: {label: "Meeting name", placeholder: "e.g. NARST Annual International Conference"}
