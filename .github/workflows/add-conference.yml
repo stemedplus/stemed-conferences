@@ -1,0 +1,81 @@
+name: Add an approved conference
+
+# Someone suggests a meeting with the "Suggest a conference" form (or a maintainer fills it in from an email).
+# A maintainer checks the sponsor's pages, then adds the "approved" label. This turns the form's answers into
+# conferences/<name>.yml (or adds the meeting to the series' file), checks every listing, commits it to main,
+# replies on the issue, closes it, and publishes the board. If something is missing, it replies with what to
+# fix and removes the label, so it can be added again after the issue is edited.
+# Only people with triage access or more can add labels, so only maintainers can start it.
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: add-conference
+  cancel-in-progress: false
+
+jobs:
+  add:
+    if: github.event.label.name == 'approved' && contains(github.event.issue.labels.*.name, 'add conference')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Refresh shared disciplines from stemedplus-theme
+        run: python -m stemed_conferences.stemedplus_disciplines --refresh
+      - name: Turn the form into a listing
+        id: read
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python -m stemed_conferences.suggestion --issue "${{ github.event.issue.number }}" --reply "$RUNNER_TEMP/reply.md"
+      - name: Check every listing
+        id: check
+        if: steps.read.outputs.result == 'added' || steps.read.outputs.result == 'meeting added'
+        run: |
+          if ! python -m stemed_conferences --validate > "$RUNNER_TEMP/check.txt" 2>&1; then
+            { echo "**Not added yet.** The listing didn't pass the board's check:"; echo; echo '```'
+              cat "$RUNNER_TEMP/check.txt"; echo '```'; echo
+              echo "Edit the issue to fix it, then remove and add the **approved** label again."; } > "$RUNNER_TEMP/reply.md"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Commit the listing to main
+        if: steps.check.outputs.ok == 'true'
+        env:
+          FILE: ${{ steps.read.outputs.file }}
+          ISSUE: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "${TITLE#Add: }: add listing (closes #${ISSUE})"
+          git push origin HEAD:main
+      - name: Reply, close, and publish
+        if: always() && steps.read.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          RESULT: ${{ steps.read.outputs.result }}
+          OK: ${{ steps.check.outputs.ok }}
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/reply.md"
+          if [ "$OK" = "true" ]; then
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason completed
+            # A push made by this workflow doesn't start other workflows, so start the publish here.
+            gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main
+          elif [ "$RESULT" = "unchanged" ]; then
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason "not planned"
+          else
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label approved || true
+          fi

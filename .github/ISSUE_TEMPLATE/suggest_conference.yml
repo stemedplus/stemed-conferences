@@ -9,12 +9,15 @@ body:
         Thanks! We list meetings run by a scholarly or professional society (US or international) or funded by
         a US federal agency, that are about STEM+ education or have education sessions, divisions, or tracks.
         Meetings run by for-profit conference companies are not listed, and if we are not sure a meeting meets
-        this rule, we leave it out. A maintainer checks the sponsor's pages before listing it.
-        Once a maintainer adds it, it shows on the board within 24 hours (the board updates once a day).
+        this rule, we leave it out. A maintainer checks the sponsor's pages, then approves it, and it shows on
+        the board a few minutes later. Write dates as YYYY-MM-DD.
   - type: input
     id: name
     attributes: {label: "Meeting name", placeholder: "e.g. NARST Annual International Conference"}
     validations: {required: true}
+  - type: input
+    id: short
+    attributes: {label: "Short name or acronym, if any", placeholder: "e.g. NARST"}
   - type: input
     id: sponsor
     attributes: {label: "Society, association, or agency that runs or funds it", placeholder: "e.g. National Association for Research in Science Teaching"}
@@ -32,15 +35,44 @@ body:
   - type: input
     id: url
     attributes: {label: "Link to the meeting page, if different"}
-  - type: input
-    id: dates
-    attributes: {label: "Next dates and place, if announced", placeholder: "e.g. March 14-17, 2027, Boston"}
-  - type: input
-    id: deadline
-    attributes: {label: "Proposal or abstract deadline, if announced", placeholder: "YYYY-MM-DD, or 'usually mid-August'"}
+  - type: textarea
+    id: summary
+    attributes: {label: "One-sentence summary", description: "What the meeting is, in your own words.", placeholder: "e.g. The main research meeting for science education researchers."}
+    validations: {required: true}
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often it meets
+      options: ["annual", "twice a year", "biennial", "quadrennial", "irregular"]
+    validations: {required: true}
   - type: input
     id: schedule
-    attributes: {label: "How often it meets", placeholder: "e.g. every March; every two years in July"}
+    attributes: {label: "When it usually meets (optional)", placeholder: "e.g. Every March; proposals are usually due in mid-August."}
+  - type: input
+    id: start
+    attributes: {label: "Next meeting starts, if announced", placeholder: "YYYY-MM-DD"}
+  - type: input
+    id: end
+    attributes: {label: "Next meeting ends", placeholder: "YYYY-MM-DD (the same day for a one-day meeting)"}
+  - type: input
+    id: city
+    attributes: {label: "City", placeholder: "e.g. Boston, Massachusetts (or Online)"}
+  - type: input
+    id: country
+    attributes: {label: "Country", placeholder: "e.g. USA (or Online)"}
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options: ["in person", "hybrid", "online"]
+  - type: dropdown
+    id: dates_source
+    attributes:
+      label: Are these dates on the meeting's own page?
+      options: ["official: yes, on the meeting's page", "announced: announced, but not on the meeting's page yet"]
+  - type: input
+    id: deadline
+    attributes: {label: "Proposal or abstract deadline, if announced", placeholder: "YYYY-MM-DD"}
   - type: input
     id: travel
     attributes: {label: "Travel awards, scholarships, or stipends, if any"}
