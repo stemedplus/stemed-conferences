@@ -1,0 +1,28 @@
+name: Add a conference from the contact form (editors)
+description: For maintainers. Paste a suggestion that came through the stemedplus.org contact form.
+title: "Add: "
+labels: ["add conference"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suggestion sent through the contact form, written with **What to Send Us**. Paste **only the message**:
+        the lines from "Suggest a conference or new dates" to the end. **Leave out the sender's name and email**:
+        issues are public. Check the sponsor's own pages, then add the **approved** label. If a line is missing or a
+        date isn't written YYYY-MM-DD, the reply says what to fix: edit this issue, then add the label again.
+  - type: textarea
+    id: message
+    attributes:
+      label: The message from the contact form
+      placeholder: |
+        Suggest a conference or new dates
+        Meeting name: ...
+        Society, association, or agency that runs or funds it: ...
+    validations: {required: true}
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Sponsor check
+      options:
+        - label: I removed the sender's name and email from the message.
+          required: true
