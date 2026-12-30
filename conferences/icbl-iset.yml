@@ -1,0 +1,20 @@
+name: ICBL & ISET Joint Conference
+short: ICBL–ISET
+sponsors: [Hong Kong Society for Multimedia and Image Computing (HKSMIC)]
+sponsor_type: International society
+kind: education
+disciplines: [Computing, Learning Science]
+url: https://hksmic.org.hk/icbl/2027/
+frequency: annual
+schedule: Usually every summer, hosted by a university; the 2027 meeting joins the 20th International Conference on Blended Learning (ICBL) and the 13th International Symposium on Educational Technology (ISET).
+summary: A meeting on blended learning and educational technology; the 2027 theme is human-machine collaboration in education, including AI in feedback and assessment.
+checked: 2026-12-30
+meetings:
+  - name: ICBL & ISET 2027 Joint Conference
+    start: 2027-08-02
+    end: 2027-08-05
+    city: Hong Kong
+    country: China
+    venue: Hosted by The Hong Kong Polytechnic University
+    url: https://hksmic.org.hk/icbl/2027/
+    dates_source: official
