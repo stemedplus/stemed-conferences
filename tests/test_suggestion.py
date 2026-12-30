@@ -145,3 +145,51 @@ class SuggestionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CONTACT = """### The message from the contact form
+
+Suggest a conference or new dates
+Meeting name: ICBL & ISET 2027 Joint Conference
+Short name or acronym: ICBL–ISET
+Society, association, or agency that runs or funds it: Hong Kong Society for Multimedia and Image Computing (HKSMIC)
+Run or funded by: international society
+Link to the society's or agency's own page about the meeting: https://hksmic.org.hk/icbl/2027/
+One-sentence summary: A meeting on blended learning
+and educational technology: theory and practice.
+How often it meets: every year
+Next meeting starts: 2027-08-02
+Next meeting ends: 2027-08-05
+City: Hong Kong
+Country: China
+Format: In person
+Proposal or abstract deadline: 2027-03-15
+Type of meeting: Education conference
+Disciplines: Computing, Learning Science
+
+### Sponsor check
+
+- [x] I removed the sender's name and email from the message.
+"""
+
+
+class ContactFormTests(unittest.TestCase):
+    def test_pasted_contact_form_message_becomes_the_same_listing(self):
+        slug, series, meeting, problems, _ = suggestion.build(CONTACT, TODAY)
+        self.assertEqual(problems, [])
+        self.assertEqual(slug, "icbl-iset")
+        self.assertEqual(series["sponsor_type"], "International society")
+        self.assertEqual(series["frequency"], "annual")
+        self.assertEqual(series["summary"], "A meeting on blended learning and educational technology: theory and practice.")
+        self.assertEqual(series["disciplines"], ["Computing", "Learning Science"])
+        self.assertEqual(meeting["format"], "in person")
+        self.assertEqual(meeting["deadlines"], [{"label": "Proposals due", "date": "2027-03-15", "kind": "proposal"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            suggestion.save(slug, series, meeting, Path(tmp))
+            self.assertEqual(listings.load(Path(tmp))[1], [])
+
+    def test_contact_form_problems_are_reported(self):
+        broken = CONTACT.replace("How often it meets: every year\n", "").replace("2027-08-05", "Aug 5")
+        _, _, _, problems, _ = suggestion.build(broken, TODAY)
+        self.assertTrue(any("How often it meets" in p for p in problems))
+        self.assertTrue(any("Next meeting ends" in p for p in problems))

@@ -14,7 +14,7 @@ This board uses the shared STEMEd+ pipeline. For how every board works and the c
 
 **Adding a suggested conference (including ones sent by email):**
 
-1. If it came by email, fill in **Suggest a conference** yourself, or reply asking the sender to.
+1. If it came through the stemedplus.org contact form (written with **What to Send Us**), open **Add a conference from the contact form (editors)** and paste only the message, from "Suggest a conference or new dates" to the end. Leave out the sender's name and email: issues are public. If it came some other way, fill in **Suggest a conference** yourself.
 2. Check the sponsor's own pages (see CONTRIBUTING.md, "Before you add a meeting"). If it doesn't qualify, close the issue with a short reason.
 3. Add the **approved** label. Within a minute or two the workflow writes `conferences/<name>.yml` (or adds the meeting to the series' file), checks every listing, commits it, closes the issue, and publishes the board.
 4. If the issue gets a "Not added yet" reply, edit the issue as it says, then remove and add **approved** again.

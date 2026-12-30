@@ -43,6 +43,42 @@ def sections(body: str) -> dict[str, str]:
     return answers
 
 
+#: The labels What to Send Us writes (stemed-start-here, site/send-us/topics.js), when they differ from the
+#: GitHub form's headings. The rest are the same, so one reader handles both.
+CONTACT_LABELS = {"Short name or acronym": "Short name or acronym, if any",
+                  "Proposal or abstract deadline": "Proposal or abstract deadline, if announced",
+                  "Travel awards, scholarships, or stipends": "Travel awards, scholarships, or stipends, if any",
+                  "Disciplines": "Disciplines (leave blank if it covers all STEM+ fields)",
+                  "When it usually meets": "When it usually meets (optional)",
+                  "Next meeting starts": "Next meeting starts, if announced"}
+CONTACT_KNOWN = set(CONTACT_LABELS) | {
+    "Meeting name", "Society, association, or agency that runs or funds it", "Run or funded by",
+    "Link to the society's or agency's own page about the meeting", "Link to the meeting page, if different",
+    "One-sentence summary", "How often it meets", "Next meeting ends", "City", "Country", "Format",
+    "Are these dates on the meeting's own page?", "Type of meeting"}
+CONTACT_HEADING = "The message from the contact form"
+FREQUENCY_WORDS = {"every year": "annual", "yearly": "annual", "annually": "annual", "twice": "twice a year",
+                   "every two years": "biennial", "every other year": "biennial", "every four years": "quadrennial"}
+
+
+def from_contact_form(message: str) -> dict[str, str]:
+    """The 'Label: value' lines of a pasted contact-form message, as if they were the GitHub form's answers.
+    A line without a known label continues the answer above it (a summary can run over several lines)."""
+    answers: dict[str, str] = {}
+    last = None
+    for line in (message or "").splitlines():
+        label, sep, value = line.partition(":")
+        if sep and label.strip() in CONTACT_KNOWN:
+            last = CONTACT_LABELS.get(label.strip(), label.strip())
+            answers[last] = value.strip()
+        elif last and line.strip():
+            answers[last] += " " + line.strip()
+    if "Disciplines (leave blank if it covers all STEM+ fields)" in answers:
+        names = [n.strip() for n in re.split(r"[,;]", answers["Disciplines (leave blank if it covers all STEM+ fields)"]) if n.strip()]
+        answers["Disciplines (leave blank if it covers all STEM+ fields)"] = "\n".join(f"- [x] {n}" for n in names)
+    return answers
+
+
 def ticked(value: str) -> list[str]:
     return [m.group(1).strip() for m in re.finditer(r"^- \[[xX]\] (.+)$", value or "", flags=re.M)]
 
@@ -79,16 +115,24 @@ def slug_for(name: str, short: str = "") -> str:
 def build(body: str, today: dt.date) -> tuple[str, dict, dict | None, list[str], list[str]]:
     """From the issue's text: (slug, series fields, next meeting or None, problems, notes for the reply)."""
     a = sections(body)
+    if CONTACT_HEADING in a:
+        a = from_contact_form(a[CONTACT_HEADING])
     problems: list[str] = []
     notes: list[str] = []
 
     name = _answer(a, "Meeting name")
     sponsor = _answer(a, "Society, association, or agency")
     sponsor_type = _answer(a, "Run or funded by")
-    kind_text = _answer(a, "Type of meeting")
-    kind = KINDS.get(kind_text, "field" if kind_text.startswith("Field meeting") else "")
+    kind_text = _answer(a, "Type of meeting").strip()
+    kind = next((code for label, code in KINDS.items() if kind_text.lower().startswith(label.lower()[:12])), "")
+    if not kind and kind_text.lower().startswith("field"):
+        kind = "field"
+    sponsor_type = next((t for t in ("US society", "International society", "US federal agency")
+                         if sponsor_type.strip().lower() == t.lower()), sponsor_type)
     url = _url(_answer(a, "Link to the meeting page")) or _url(_answer(a, "Link to the society"))
-    frequency = _answer(a, "How often it meets").strip().lower()
+    frequency = _answer(a, "How often it meets").strip().lower().rstrip(".")
+    frequency = next((code for words, code in FREQUENCY_WORDS.items() if words in frequency), frequency) \
+        if frequency not in FREQUENCIES else frequency
     summary = _answer(a, "One-sentence summary").strip()
     schedule = _answer(a, "When it usually meets").strip()
     short = _answer(a, "Short name").strip()
